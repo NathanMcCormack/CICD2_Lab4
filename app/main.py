@@ -15,6 +15,7 @@ from app.schemas import (
     ProjectRead,
     ProjectReadWithOwner,
     ProjectCreateForUser,
+    ProjectUpdate
 )
 
 app = FastAPI()
@@ -98,6 +99,41 @@ def get_project_with_owner(project_id: int, db: Session = Depends(get_db)):
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
     return proj
+
+
+@app.patch("/api/projects/{project_id}", response_model=ProjectRead)
+def update_project(project_id: int, payload: ProjectUpdate, db: Session = Depends(get_db)):
+    project = db.get(ProjectDB, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    updates = payload.model_dump(exclude_unset=True, exclude_none=True) #exclude unset only changes the fields that have been updated 
+    for field, value in updates.items():
+        setattr(project, field, value)
+
+    try:
+        db.commit()
+        db.refresh(project)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Project update failed (unique constraint)")
+    return project
+    
+
+@app.put("/api/projects/{project_id}", response_model=ProjectRead)
+def update_project(project_id: int, payload: ProjectCreate, db: Session = Depends(get_db)):
+    project = db.get(ProjectDB, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    for field_name, field_value in payload.model_dump().items():
+        setattr(project, field_name, field_value)
+    try:
+        db.commit()
+        db.refresh(project)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Project already exists")
+    return project
 
 
 # Nested Routes

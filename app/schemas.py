@@ -63,7 +63,10 @@ class ProjectCreateForUser(BaseModel):
 class ProjectReadWithOwner(ProjectRead):
     owner: Optional["UserRead"] = None # use selectinload(ProjectDB.owner) when querying
 
-
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[DescStr] = None
+    owner_id: Optional[int] = None
 
 # ---------- Courses ----------
 class CourseCreate(BaseModel):
